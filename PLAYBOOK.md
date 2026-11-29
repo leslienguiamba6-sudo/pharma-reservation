@@ -2,7 +2,7 @@
 
 Mon aide-mémoire pour démarrer un projet proprement.
 
-> Il faut utiliser comme terminal Ubuntu et non Gitbash car le Gitbash est dans Windows.
+> Il faut utiliser comme terminal Ubuntu et non Gitbash car le Gitbash est dans Windows et ne voit ni mon dépôt dans Linux, ni ma clé SSH, ni ma configuration Git.
 
 ## Environnement
 - Je travaille dans `~/dev` (Linux), pas dans `/mnt/c` : pour plus de rapidité, pour éviter des erreurs de droits d'accès (pas de conservation des droits d'accès `chmod` ignoré) (`/mnt/c` est le couloir qui mène de Windows à Linux(`~/dev`) et au milieu duquel il y a une porte qui fait des contrôles à chaque fois qu'on quitte de Windows à Linux et vice versa)
@@ -69,3 +69,27 @@ Un pipeline c'est une suite d'étapes qui s'exécute à chaque `push` ou `pull_r
 
 ## Pytest
 - Je lance mes tests avec `python -m pytest`, pas `pytest` seul : `python -m` met la racine du projet dans les chemins de recherche de Python (c'est-à-dire pharma-reservation, donc il trouve app). J'ai testé : `pytest` seul donne `No module named 'app'` (il ajoute plutôt le dossier `tests/` uniquement et ce dossier ne contient pas app).
+
+## Gitleaks (détection de secrets)
+- Ce qu'il fait : il cherche tout ce qui ressemble à un secret
+- `--redact` sert à cacher le secret et écrit `REDACTED`. Sans lui, le pipeline republierait le secret dans ses propres journaux.
+- `--exit-code=2` : le `2` veut dire que Gitleaks a trouvé des secrets dans le code. Si c'est `0` ça veut dire que Gitleaks n'a pas trouvé de secrets. Tout nombre différent de 0 fait passer l'étape au rouge et les étapes suivantes ne sont pas exécutées.
+- L'entropie : c'est ce qui permets de voir si ton secret est assez aléatoire et difficile à deviner. L'entropie ne mesure pas la longueur. Elle mesure à quel point les caractères sont imprévisibles. Une suite très longue comme aaaaaaaaaaaaaaaa a une entropie basse, alors qu'une suite courte tirée au hasard en a une plus haute. Elle permet d'éviter les fausses alertes sur des valeurs prévisibles, avec la limite que ça peut laisser passer un secret trop régulier.
+- Test du faux secret : j'ai créé une branche jetable `test/faux-secret` et via cette branche j'ai créé un fichier qui contenait un faux secret puis j'ai pusher cette branche vers mon dépôt distant et le pipeline avait une croix rouge signe que le Gitleaks a bien détecter le secret et les étapes suivantes ont été ignoré
+- Un secret commité : il ne suffit pas de d'effacer le commit car il sera toujours présent dans l'historique, il faut le révoquer (on révoque d'abord, on nettoie l'historique ensuite si c'est possible.).
+
+## pip-audit (failles dans les dépendances)
+- Ce qu'il fait : il cherche les failles (vulnérabilités) dans les dépendances que mon app utilise
+- Je lui donne `requirements.txt` parce que c'est le fichier qui contient tous les paquets que mon app utilise pour fonctionner et c'est ce fichier que `Dockerfile` lit pour construire mon image
+- Ses limites : il ne voit que les failles qui sont déjà déjà publiées dans une base de vulnérabilités et il ne ragrde pas aussi mon code, et le système de base de l'image
+- Test : avec `flask==0.5`, afin de vérifier si `pip-audit` fonctionne bien, j'ai créé un dossier contenant un fichier texte dans lequel il y avait écrit un paquet réputé pour ses failles, j'ai lancé `pip-audit` avec ce fichier .txt et il a détecté 8 vulnérabilités avec un code de sortie de `1`; avec une version corrigée, c'est-à-dire `flask==3.1.3` tout a bien fonctionné avec un code de sortie de `0` car il n'y avait aucune vulnérabilité connue.
+
+## Pipeline et Pull Request
+- Une PR sert à faire une demande de fusion : je propose les changements d'une branche pour main, le pipeline les vérifie, et une personne peut les relire avant que je fusionne.
+- Le pipeline se lance sur `pull_request` pour vérifier que les tests passent et que le code est sûr avant qu'il ne soit fusionné dans `main`. Il se lance aussi sur `push` parce que la fusion produit un résultat qui n'a pas été testé, et parce que chaque `push` de ma branche déclenche le pipeline.
+- Après une fusion, je resynchronise ma branche avec `git checkout main`, `git pull origin main`, `git checkout home`, `git merge main`. Après la fusion, main contient un commit que home n'a pas, c'est pour cela qu'il faut mettre les deux branches au même niveau.
+
+## Réflexes
+- Un contrôle qui n'a jamais échoué n'a rien prouvé : il faut le tester
+- Avant d'utiliser une action ou un outil, je vérifie Qui est l'auteur?, Comment l'utiliser? et Comment mes données sont-elles utilisées?
+- `~` désigne mon dossier personnel (raccourci), et `/tmp` est un dossier du système
