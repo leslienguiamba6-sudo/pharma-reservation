@@ -10,11 +10,24 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Détecter les secrets
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Installer python
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+
+      - name: Installer pip-audit
+        run: python -m pip install pip-audit
+
+      - name: Contrôler les vulnérabilités des dépendances
+        run: pip-audit -r requirements.txt
       
       - name: Installer les dépendances
         run: pip install -r requirements-dev.txt
