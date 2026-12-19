@@ -37,3 +37,10 @@ jobs:
 
       - name: Construction de l'image docker
         run: docker build -t pharma-reservation:ci .
+
+      - name: Detecter les vulnérabilités dans l'image docker
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: pharma-reservation:ci
+          severity: HIGH,CRITICAL
+          exit-code: 1
