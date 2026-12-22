@@ -10,6 +10,9 @@ COPY requirements.txt requirements.txt
 # Installation des dépendances
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Mise à jour de 'setuptools'
+RUN pip install --no-cache-dir --upgrade setuptools
+
 # Copie du code de l'application dans le conteneur
 COPY app ./app
 
